@@ -6,9 +6,11 @@ A developer portfolio project by Nirbhay Kaushik demonstrating an original **moc
 
 ## Try the dashboard
 
-**[Open the live interactive sandbox demo](https://payment-gateway-lab.acuteswordfish2048.chatgpt.site)** or run `npm run preview` and visit `http://localhost:8000`. Create an intent for INR or USD, simulate success/failure, refund the successful transaction partially or fully, replay signed events from the event log, and test an invalid signature. Browser-only transactions are isolated in localStorage and can be reset.
+Open the published GitHub Pages demo when available, or run `npm run preview` and visit `http://localhost:8000`. Create an intent for INR or USD, simulate success/failure, refund the successful transaction partially or fully, replay signed events from the event log, and test an invalid signature. Browser-only transactions are isolated in localStorage and can be reset.
 
 ## Engineering features
+
+- Browser-only authentication and authorization demo: sample roles, short-lived demo session token, protected resource checks, and an audit log. This module is illustrative and is not a production identity provider or server-issued JWT.
 
 - Java 21 / Spring Boot REST API, dependency-free Java payment core.
 - Integer minor units instead of floating-point currency amounts; basic input validation.
