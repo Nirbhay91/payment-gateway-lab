@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {empty,create,refund,simulate,webhook,sign,verify} from '../docs/model.js';
+const details={reference:'ORD-101',amount:150000,currency:'INR',provider:'RAZORPAY'};
+const secret='demo-only-test-secret-32-bytes-or-longer';
+test('payment creation, validation and idempotency',()=>{const s=empty(),p=create(s,details,'c1');assert.equal(p.status,'PENDING');assert.equal(create(s,details,'c1').id,p.id);assert.equal(s.payments.length,1);assert.throws(()=>create(s,{...details,amount:3000},'c1'),/conflict/);assert.throws(()=>create(s,{...details,amount:-1},'c2'),/amount/);});
+test('signed success and duplicate webhook',async()=>{const s=empty(),p=create(s,details,'c1');const e=await simulate(s,secret,p.id,'success');assert.equal(e.payment.status,'SUCCEEDED');await webhook(s,secret,e.ts,e.raw,e.sig);assert.equal(s.events.length,2);await assert.rejects(()=>simulate(s,secret,p.id,'failure'),/no longer pending/);});
+test('failure cannot be refunded',async()=>{const s=empty(),p=create(s,details,'c1');await simulate(s,secret,p.id,'failure');assert.throws(()=>refund(s,p.id,100,'r1'),/successful/);});
+test('partial/full refunds and duplicate protection',async()=>{const s=empty(),p=create(s,details,'c1');await simulate(s,secret,p.id,'success');assert.equal(refund(s,p.id,50000,'r1').status,'PARTIALLY_REFUNDED');assert.equal(refund(s,p.id,50000,'r1').refunded,50000);assert.throws(()=>refund(s,p.id,100001,'r2'),/balance/);assert.equal(refund(s,p.id,100000,'r3').status,'REFUNDED');});
+test('invalid or stale webhook signature rejected',async()=>{const t=Math.floor(Date.now()/1000),raw='{}',sig=await sign(secret,t,raw);assert.equal(await verify(secret,t,raw,sig),true);assert.equal(await verify(secret,t,'{"changed":true}',sig),false);assert.equal(await verify(secret,t-301,raw,await sign(secret,t-301,raw)),false);await assert.rejects(()=>webhook(empty(),secret,t,raw,'0'.repeat(64)),/signature/);});
